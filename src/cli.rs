@@ -93,16 +93,20 @@ pub struct InitArgs {
 
 #[derive(Args, Debug)]
 pub struct RecordArgs {
+    /// Number of inputs to sample (1 to 2^20), capped by the domain size.
     #[arg(long, default_value_t = 256)]
     pub cases: u64,
+    /// Seed for reproducible sampling (default: 0).
     #[arg(long)]
     pub seed: Option<u64>,
+    /// Record every input instead of sampling (domain limit: 2^20 inputs).
     #[arg(long)]
     pub exhaustive: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct ScaffoldArgs {
+    /// Replace modified generated files. User-owned files are preserved.
     #[arg(long)]
     pub force: bool,
 }
@@ -112,7 +116,7 @@ pub struct CompareArgs {
     /// Require a proved build.
     #[arg(long)]
     pub proved: bool,
-    /// Replay one case (line number).
+    /// Replay one case by its 1-based line number in cases.jsonl.
     #[arg(long, value_name = "N")]
     pub case: Option<u64>,
 }
@@ -154,6 +158,7 @@ pub struct DoctorArgs {}
 
 #[derive(Args, Debug)]
 pub struct SelftestArgs {
+    /// Run a single scenario by name, e.g. wrong.
     #[arg(long, value_name = "NAME")]
     pub only: Option<String>,
 }
