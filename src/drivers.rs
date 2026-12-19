@@ -125,9 +125,9 @@ struct DriverRequest<'a> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DriverResponse {
-    #[serde(rename = "fn", default)]
+    #[serde(rename = "fn", default, deserialize_with = "present")]
     func: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     args: Option<Vec<Value>>,
     #[serde(default, deserialize_with = "present")]
     ok: Option<Value>,
@@ -381,6 +381,23 @@ mod tests {
 
     fn sig(s: &str) -> Sig {
         s.parse().expect("valid sig")
+    }
+
+    #[test]
+    fn response_echoes_can_be_omitted_but_must_match_when_present() {
+        let signature = sig("(x: u8) -> u8");
+        let parse = |line| parse_response_line(line, "f", &[Value::UInt(1)], &signature);
+        let expected = parse(r#"{"ok":2}"#).unwrap();
+        assert_eq!(parse(r#"{"fn":"f","args":[1],"ok":2}"#).unwrap(), expected);
+
+        for line in [
+            r#"{"fn":null,"ok":2}"#,
+            r#"{"args":null,"ok":2}"#,
+            r#"{"fn":"g","ok":2}"#,
+            r#"{"args":[2],"ok":2}"#,
+        ] {
+            assert!(parse(line).is_err(), "{line}");
+        }
     }
 
     #[test]
