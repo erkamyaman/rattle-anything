@@ -175,10 +175,19 @@ fn run_to(json: bool, only: Option<&str>, output: &mut impl Write) -> Result<i32
         && !SCENARIOS.iter().any(|scenario| scenario.name == name)
     {
         let names: Vec<_> = SCENARIOS.iter().map(|scenario| scenario.name).collect();
-        eprintln!(
-            "error: unknown selftest {name:?}; expected one of {}",
+        let message = format!(
+            "unknown selftest {name:?}; expected one of {}",
             names.join(", ")
         );
+        if json {
+            writeln!(
+                output,
+                "{}",
+                json!({ "error": message, "honesty": [SIMULATED, NOT_PROVED] })
+            )?;
+        } else {
+            eprintln!("error: {message}");
+        }
         return Ok(EXIT_USAGE);
     }
     let outcomes = match run_scenarios(only) {
@@ -520,6 +529,16 @@ mod tests {
         let mut bytes = Vec::new();
         assert_eq!(run_to(false, Some("nope"), &mut bytes).unwrap(), EXIT_USAGE);
         assert!(bytes.is_empty());
+    }
+
+    #[test]
+    fn unknown_scenario_reports_a_json_usage_error() {
+        let mut bytes = Vec::new();
+        assert_eq!(run_to(true, Some("nope"), &mut bytes).unwrap(), EXIT_USAGE);
+        let data: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let message = data["error"].as_str().unwrap();
+        assert!(message.contains("nope") && message.contains("honest"));
+        assert_eq!(data["honesty"], json!([SIMULATED, NOT_PROVED]));
     }
 
     #[test]
